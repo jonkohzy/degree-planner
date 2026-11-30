@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { academicYears, fetchModuleRequisites } from '../lib/module-requisites.ts';
+
+const years = ['2026-2027', '2025-2026'];
+const json = (data) => new Response(JSON.stringify(data));
+
+test('uses the current academic year and checks older academic years', () => {
+  assert.equal(academicYears(new Date(2026, 10, 30))[0], '2026-2027');
+  assert.equal(academicYears(new Date(2026, 5, 1))[0], '2025-2026');
+  assert.ok(academicYears(new Date(2026, 10, 30)).includes('2022-2023'));
+});
+
+test('preserves prerequisites, alternatives, grades, and preclusions', async () => {
+  const fetched = await fetchModuleRequisites(' cs3230 ', async (url) => {
+    assert.equal(url, 'https://api.nusmods.com/v2/2026-2027/modules/CS3230.json');
+    return json({
+      moduleCode: 'CS3230',
+      prerequisite: 'If undertaking an Undergraduate DegreeTHEN( must have completed CS2040S at a grade of at least DANDmust have completed 1 of CS1231/CS1231S at a grade of at least D)',
+      preclusion: 'Must not have completed CS3230X',
+    });
+  }, years);
+  assert.deepEqual(fetched, {
+    academicYear: '2026-2027',
+    prerequisite: 'If undertaking an Undergraduate Degree THEN ( must have completed CS2040S at a grade of at least D AND must have completed 1 of CS1231/CS1231S at a grade of at least D)',
+    preclusion: 'Must not have completed CS3230X',
+  });
+});
+
+test('uses older data when a module is missing from the current catalogue', async () => {
+  const requests = [];
+  const fetched = await fetchModuleRequisites('CS3218', async (url) => {
+    requests.push(url);
+    if (requests.length === 1) return new Response(null, { status: 404 });
+    return json({ moduleCode: 'CS3218', prerequisite: 'MA1521' });
+  }, years);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(fetched, { academicYear: '2025-2026', prerequisite: 'MA1521', preclusion: null });
+});
+
+test('distinguishes a valid module with no listed requirements from a missing module', async () => {
+  assert.deepEqual(await fetchModuleRequisites('GEC1000', async () => json({ moduleCode: 'GEC1000' }), years), {
+    academicYear: '2026-2027', prerequisite: null, preclusion: null,
+  });
+  assert.equal(await fetchModuleRequisites('ZZZZ9999', async () => new Response(null, { status: 404 }), years), null);
+});
+
+test('does not treat server errors or invalid module responses as no requirements', async () => {
+  await assert.rejects(fetchModuleRequisites('CS3230', async () => new Response(null, { status: 503 }), years));
+  await assert.rejects(fetchModuleRequisites('CS3230', async () => json({ moduleCode: 'OTHER' }), years));
+});

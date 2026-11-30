@@ -362,7 +362,7 @@ export function DegreeApp() {
         )}
 
         <footer className="mt-10 border-t py-6 text-sm leading-6 text-muted-foreground">
-          Degree Compass is an unofficial personal planning aid. It stores no account data and sends no plan to a server; export JSON periodically as your backup.
+          Degree Compass is an unofficial personal planning aid. Your plan stays in this browser; module codes are queried on NUSMods for prerequisites and preclusions. Export JSON periodically as your backup.
         </footer>
       </div>
 

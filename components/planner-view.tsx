@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { CourseSelect } from '@/components/course-select';
+import { ModuleRequisitesView } from '@/components/module-requisites';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -215,6 +216,7 @@ function ModuleCard({
           </div>
         </div>
       </div>
+      <ModuleRequisitesView key={course.code} code={course.code} />
       <div className="mt-3 flex items-center gap-2">
         <NativeSelect
           aria-label={`Move ${course.code} to another semester`}
