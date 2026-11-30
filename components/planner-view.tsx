@@ -26,7 +26,8 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@/components/ui/native-select';
-import { COURSE_CATALOG, SEMESTERS, TAG_LABELS } from '@/lib/curriculum';
+import { COURSE_CATALOG, SEMESTERS, TAG_LABELS, type Course } from '@/lib/curriculum';
+import type { RequisiteSection } from '@/lib/module-requisites';
 import { resolveCourse, type DegreeEvaluation, type PlanItem } from '@/lib/planner';
 
 type PlannerViewProps = {
@@ -36,6 +37,7 @@ type PlannerViewProps = {
   onRemove: (id: string) => void;
   onToggle: (id: string) => void;
   onMove: (id: string, semester: string) => void;
+  onRequisiteOpen: (id: string, section: RequisiteSection, open: boolean) => void;
   onOpenCustom: (semester?: string) => void;
 };
 
@@ -46,9 +48,14 @@ export function PlannerView({
   onRemove,
   onToggle,
   onMove,
+  onRequisiteOpen,
   onOpenCustom,
 }: PlannerViewProps) {
   const plannedCodes = new Set(items.map((item) => item.code));
+  const availableCourses = new Map(COURSE_CATALOG.map((course) => [course.code, course]));
+  for (const item of items) {
+    if (item.custom) availableCourses.set(item.code, item.custom);
+  }
 
   return (
     <section aria-labelledby="planner-heading" className="space-y-5">
@@ -93,10 +100,12 @@ export function PlannerView({
               semester={semester}
               items={semesterItems}
               plannedCodes={plannedCodes}
+              availableCourses={availableCourses}
               onAdd={onAdd}
               onRemove={onRemove}
               onToggle={onToggle}
               onMove={onMove}
+              onRequisiteOpen={onRequisiteOpen}
               onOpenCustom={onOpenCustom}
             />
           );
@@ -110,19 +119,23 @@ function SemesterCard({
   semester,
   items,
   plannedCodes,
+  availableCourses,
   onAdd,
   onRemove,
   onToggle,
   onMove,
+  onRequisiteOpen,
   onOpenCustom,
 }: {
   semester: (typeof SEMESTERS)[number];
   items: PlanItem[];
   plannedCodes: Set<string>;
+  availableCourses: ReadonlyMap<string, Course>;
   onAdd: (code: string, semester?: string) => void;
   onRemove: (id: string) => void;
   onToggle: (id: string) => void;
   onMove: (id: string, semester: string) => void;
+  onRequisiteOpen: (id: string, section: RequisiteSection, open: boolean) => void;
   onOpenCustom: (semester?: string) => void;
 }) {
   const units = items.reduce((sum, item) => sum + (resolveCourse(item)?.units ?? 0), 0);
@@ -148,7 +161,7 @@ function SemesterCard({
         ) : (
           <div className="space-y-3">
             {items.map((item) => (
-              <ModuleCard key={item.id} item={item} onRemove={onRemove} onToggle={onToggle} onMove={onMove} />
+              <ModuleCard key={item.id} item={item} availableCourses={availableCourses} onRemove={onRemove} onToggle={onToggle} onMove={onMove} onRequisiteOpen={onRequisiteOpen} />
             ))}
           </div>
         )}
@@ -172,14 +185,18 @@ function SemesterCard({
 
 function ModuleCard({
   item,
+  availableCourses,
   onRemove,
   onToggle,
   onMove,
+  onRequisiteOpen,
 }: {
   item: PlanItem;
+  availableCourses: ReadonlyMap<string, Course>;
   onRemove: (id: string) => void;
   onToggle: (id: string) => void;
   onMove: (id: string, semester: string) => void;
+  onRequisiteOpen: (id: string, section: RequisiteSection, open: boolean) => void;
 }) {
   const course = resolveCourse(item);
   if (!course) return null;
@@ -216,7 +233,13 @@ function ModuleCard({
           </div>
         </div>
       </div>
-      <ModuleRequisitesView key={course.code} code={course.code} />
+      <ModuleRequisitesView
+        key={course.code}
+        code={course.code}
+        availableCourses={availableCourses}
+        openSections={item.requisitesOpen}
+        onOpenChange={(section, open) => onRequisiteOpen(item.id, section, open)}
+      />
       <div className="mt-3 flex items-center gap-2">
         <NativeSelect
           aria-label={`Move ${course.code} to another semester`}

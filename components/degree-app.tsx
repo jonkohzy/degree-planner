@@ -60,6 +60,7 @@ export function DegreeApp() {
     removeCourse,
     toggleCompleted,
     moveCourse,
+    setRequisiteOpen,
     updateSettings,
     resetPlan,
     importPlan,
@@ -349,6 +350,7 @@ export function DegreeApp() {
               setNotice('Course moved to the selected semester.');
             }}
             onOpenCustom={openCustom}
+            onRequisiteOpen={setRequisiteOpen}
           />
         ) : (
           <RequirementsView

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { academicYears, fetchModuleRequisites } from '../lib/module-requisites.ts';
+import { academicYears, fetchModuleRequisites, filterPrecludedCodes } from '../lib/module-requisites.ts';
 
 const years = ['2026-2027', '2025-2026'];
 const json = (data) => new Response(JSON.stringify(data));
@@ -49,4 +49,12 @@ test('distinguishes a valid module with no listed requirements from a missing mo
 test('does not treat server errors or invalid module responses as no requirements', async () => {
   await assert.rejects(fetchModuleRequisites('CS3230', async () => new Response(null, { status: 503 }), years));
   await assert.rejects(fetchModuleRequisites('CS3230', async () => json({ moduleCode: 'OTHER' }), years));
+});
+
+test('filters preclusions to individual catalogue codes, without partial matches or duplicates', () => {
+  const available = ['CS2103', 'CS2103T', 'CS2113T', 'EG2501', 'CUSTOM1000'];
+  const rule = 'Must not have completed CS2103T/CS2113T/CS9999, CS2103DE or EG2501. Also cs2103t and CUSTOM1000.';
+  assert.deepEqual(filterPrecludedCodes(rule, available), ['CS2103T', 'CS2113T', 'EG2501', 'CUSTOM1000']);
+  assert.deepEqual(filterPrecludedCodes('CS2103DE', available), []);
+  assert.deepEqual(filterPrecludedCodes(null, available), []);
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { COURSE_BY_CODE, type Course } from '@/lib/curriculum';
+import type { RequisiteSection } from '@/lib/module-requisites';
 import {
   EMPTY_PLAN,
   evaluatePlan,
@@ -88,6 +89,15 @@ export function useDegreePlan() {
     }));
   }, []);
 
+  const setRequisiteOpen = useCallback((id: string, section: RequisiteSection, open: boolean) => {
+    setPlan((current) => ({
+      ...current,
+      items: current.items.map((item) => item.id === id
+        ? { ...item, requisitesOpen: { ...item.requisitesOpen, [section]: open } }
+        : item),
+    }));
+  }, []);
+
   const updateSettings = useCallback((settings: Partial<PlannerSettings>) => {
     setPlan((current) => ({ ...current, settings: { ...current.settings, ...settings } }));
   }, []);
@@ -116,6 +126,7 @@ export function useDegreePlan() {
     removeCourse,
     toggleCompleted,
     moveCourse,
+    setRequisiteOpen,
     updateSettings,
     resetPlan,
     importPlan,

@@ -6,6 +6,7 @@ import {
   type FocusArea,
   type RequirementTag,
 } from '@/lib/curriculum';
+import type { RequisiteSectionsOpen } from '@/lib/module-requisites';
 
 export type CourseStatus = 'planned' | 'completed';
 
@@ -15,6 +16,7 @@ export type PlanItem = {
   semester: string;
   status: CourseStatus;
   custom?: Course;
+  requisitesOpen?: RequisiteSectionsOpen;
 };
 
 export type PlannerSettings = {
