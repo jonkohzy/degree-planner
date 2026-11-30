@@ -9,7 +9,7 @@ export type RequisiteSectionsOpen = Partial<Record<RequisiteSection, boolean>>;
 
 // Match whole course-code tokens, not substrings (e.g. CS2103 is not CS2103T).
 // Keep the NUSMods order and remove repeated mentions of the same course.
-export function filterPrecludedCodes(rule: string | null, availableCodes: Iterable<string>): string[] {
+export function filterRequisiteCodes(rule: string | null, availableCodes: Iterable<string>): string[] {
   const available = new Set(availableCodes);
   const tokens = rule?.match(/[A-Za-z0-9]+/g) ?? [];
   return [...new Set(tokens.map((token) => token.toUpperCase()).filter((token) => available.has(token)))];

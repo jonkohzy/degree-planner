@@ -4,7 +4,7 @@ This degree planner is a personal side project, a browser-local planner for the 
 
 It includes only the two views needed for degree planning:
 
-- **Planner:** place courses across eight semesters, move them, and mark them completed. Each selected course has expandable prerequisites and preclusions from NUSMods. Preclusions list individual modules available in the planner (including manually added ones). Each section's expanded state is saved with the course. Lookups use the current academic year first, with older catalogues as a fallback; missing information is not treated as having no requirements.
+- **Planner:** place courses across eight semesters, move them, and mark them completed. Each selected course has expandable prerequisite and preclusion lists of individual modules available in the planner (including manually added ones). The NUSMods link provides full conditions, including prerequisite alternatives and minimum grades. Each section's expanded state is saved with the course. Lookups use the current academic year first, with older catalogues as a fallback; missing information is not treated as having no requirements.
 - **Requirements:** see live progress for the Common Curriculum, CS Programme Requirements, focus areas, Industry Experience, Unrestricted Electives, and the 160-unit minimum.
 
 The mappings that commonly disappear in generic planners are explicit here:

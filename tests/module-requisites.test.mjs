@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { academicYears, fetchModuleRequisites, filterPrecludedCodes } from '../lib/module-requisites.ts';
+import { academicYears, fetchModuleRequisites, filterRequisiteCodes } from '../lib/module-requisites.ts';
 
 const years = ['2026-2027', '2025-2026'];
 const json = (data) => new Response(JSON.stringify(data));
@@ -54,7 +54,13 @@ test('does not treat server errors or invalid module responses as no requirement
 test('filters preclusions to individual catalogue codes, without partial matches or duplicates', () => {
   const available = ['CS2103', 'CS2103T', 'CS2113T', 'EG2501', 'CUSTOM1000'];
   const rule = 'Must not have completed CS2103T/CS2113T/CS9999, CS2103DE or EG2501. Also cs2103t and CUSTOM1000.';
-  assert.deepEqual(filterPrecludedCodes(rule, available), ['CS2103T', 'CS2113T', 'EG2501', 'CUSTOM1000']);
-  assert.deepEqual(filterPrecludedCodes('CS2103DE', available), []);
-  assert.deepEqual(filterPrecludedCodes(null, available), []);
+  assert.deepEqual(filterRequisiteCodes(rule, available), ['CS2103T', 'CS2113T', 'EG2501', 'CUSTOM1000']);
+  assert.deepEqual(filterRequisiteCodes('CS2103DE', available), []);
+  assert.deepEqual(filterRequisiteCodes(null, available), []);
+});
+
+test('filters prerequisite alternatives to modules available in the planner', () => {
+  const rule = 'Must have completed 1 of CS2040/CS2040C/CS2040S at a grade of at least D AND 1 of CS1231/CS1231S/MA1100.';
+  assert.deepEqual(filterRequisiteCodes(rule, ['CS2040S', 'CS1231S']), ['CS2040S', 'CS1231S']);
+  assert.deepEqual(filterRequisiteCodes('Must have completed 60 units.', ['CS2040S']), []);
 });

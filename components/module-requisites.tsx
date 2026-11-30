@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { Course } from '@/lib/curriculum';
-import { filterPrecludedCodes, getModuleRequisites, type ModuleRequisites, type RequisiteSection, type RequisiteSectionsOpen } from '@/lib/module-requisites';
+import { filterRequisiteCodes, getModuleRequisites, type ModuleRequisites, type RequisiteSection, type RequisiteSectionsOpen } from '@/lib/module-requisites';
 
 type Result =
   | { status: 'loading' | 'missing' | 'error' }
@@ -31,47 +31,50 @@ export function ModuleRequisitesView({ code, availableCourses, openSections, onO
     return () => { active = false; };
   }, [code, attempt]);
 
-  const value = (kind: 'prerequisite' | 'preclusion') => {
-    if (result.status === 'ready') return result.data[kind] ?? 'None listed';
-    if (result.status === 'missing') return 'Not found in NUSMods';
-    if (result.status === 'error') return 'Unable to load';
-    return 'Loading…';
-  };
-
-  const precludedCodes = result.status === 'ready'
-    ? filterPrecludedCodes(result.data.preclusion, availableCourses.keys())
-    : [];
-  const prerequisiteOpen = openSections?.prerequisite === true;
-  const preclusionOpen = openSections?.preclusion === true;
-  const anyOpen = prerequisiteOpen || preclusionOpen;
+  const anyOpen = openSections?.prerequisite === true || openSections?.preclusion === true;
+  const sections = [
+    {
+      kind: 'prerequisite',
+      label: 'Prerequisites',
+      empty: 'No prerequisite modules in this planner.',
+      note: 'Only planner modules are shown. Some may be alternatives; see NUSMods for full conditions.',
+    },
+    {
+      kind: 'preclusion',
+      label: 'Preclusions',
+      empty: 'No precluded modules in this planner.',
+      note: 'Only modules in this planner are shown; see NUSMods for full conditions.',
+    },
+  ] as const;
 
   return (
     <div className="mt-3 border-t pt-3" aria-label={`${code} prerequisites and preclusions`} aria-busy={result.status === 'loading'}>
       <div className="space-y-1.5">
-        <RequisiteDisclosure label="Prerequisites" courseCode={code} open={prerequisiteOpen} onOpenChange={(open) => onOpenChange('prerequisite', open)}>
-          <p className="break-words">{value('prerequisite')}</p>
-        </RequisiteDisclosure>
-        <RequisiteDisclosure label="Preclusions" courseCode={code} open={preclusionOpen} onOpenChange={(open) => onOpenChange('preclusion', open)} count={result.status === 'ready' ? precludedCodes.length : undefined}>
-          {result.status === 'ready' ? (
-            precludedCodes.length > 0 ? (
-              <ul className="space-y-1.5">
-                {precludedCodes.map((precludedCode) => (
-                  <li key={precludedCode} className="break-words">
-                    <span className="font-mono font-semibold text-primary">{precludedCode}</span>
-                    <span className="ml-1.5">{availableCourses.get(precludedCode)?.title}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>{result.data.preclusion ? 'No precluded modules in this planner.' : 'None listed'}</p>
-            )
-          ) : (
-            <p>{value('preclusion')}</p>
-          )}
-          {result.status === 'ready' && result.data.preclusion && (
-            <p className="mt-2 text-xs">Only modules in this planner are shown; see NUSMods for full conditions.</p>
-          )}
-        </RequisiteDisclosure>
+        {sections.map(({ kind, label, empty, note }) => {
+          const rule = result.status === 'ready' ? result.data[kind] : null;
+          const codes = filterRequisiteCodes(rule, availableCourses.keys());
+          return (
+            <RequisiteDisclosure key={kind} label={label} courseCode={code} open={openSections?.[kind] === true} onOpenChange={(open) => onOpenChange(kind, open)} count={result.status === 'ready' ? codes.length : undefined}>
+              {result.status === 'ready' ? (
+                codes.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {codes.map((moduleCode) => (
+                      <li key={moduleCode} className="break-words">
+                        <span className="font-mono font-semibold text-primary">{moduleCode}</span>
+                        {' · '}{availableCourses.get(moduleCode)?.title}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{rule ? empty : 'None listed'}</p>
+                )
+              ) : (
+                <p>{result.status === 'missing' ? 'Not found in NUSMods' : result.status === 'error' ? 'Unable to load' : 'Loading…'}</p>
+              )}
+              {result.status === 'ready' && rule && <p className="mt-2 text-xs">{note}</p>}
+            </RequisiteDisclosure>
+          );
+        })}
       </div>
       {anyOpen && result.status === 'ready' && (
         <p className="mt-2 text-xs text-muted-foreground">
