@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { academicYears, fetchModuleRequisites, filterRequisiteCodes } from '../lib/module-requisites.ts';
+import { academicYears, fetchModuleRequisites, filterRequisiteCodes, nusModsCourseUrl } from '../lib/module-requisites.ts';
 
 const years = ['2026-2027', '2025-2026'];
 const json = (data) => new Response(JSON.stringify(data));
+
+test('links each code to its own NUSMods course page, escaping path characters', () => {
+  assert.equal(nusModsCourseUrl('CS3230'), 'https://nusmods.com/courses/CS3230');
+  assert.equal(nusModsCourseUrl(' cde2501 '), 'https://nusmods.com/courses/CDE2501');
+  assert.equal(nusModsCourseUrl('CS1234?A/B'), 'https://nusmods.com/courses/CS1234%3FA%2FB');
+});
 
 test('uses the current academic year and checks older academic years', () => {
   assert.equal(academicYears(new Date(2026, 10, 30))[0], '2026-2027');

@@ -27,7 +27,7 @@ import {
   NativeSelectOption,
 } from '@/components/ui/native-select';
 import { COURSE_CATALOG, SEMESTERS, TAG_LABELS, type Course } from '@/lib/curriculum';
-import type { RequisiteSection } from '@/lib/module-requisites';
+import { nusModsCourseUrl, type RequisiteSection } from '@/lib/module-requisites';
 import { resolveCourse, type DegreeEvaluation, type PlanItem } from '@/lib/planner';
 
 type PlannerViewProps = {
@@ -218,7 +218,15 @@ function ModuleCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-mono text-base font-bold text-primary">{course.code}</p>
+              <a
+                href={nusModsCourseUrl(course.code)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${course.code} on NUSMods (opens in a new tab)`}
+                className="break-all rounded-sm font-mono text-base font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {course.code}
+              </a>
               <p className="mt-0.5 text-sm leading-5 text-muted-foreground">{course.title}</p>
             </div>
             <span className="shrink-0 text-xs font-bold text-muted-foreground">{course.units}u</span>

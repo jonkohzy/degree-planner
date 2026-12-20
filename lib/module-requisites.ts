@@ -7,6 +7,10 @@ export type ModuleRequisites = {
 export type RequisiteSection = 'prerequisite' | 'preclusion';
 export type RequisiteSectionsOpen = Partial<Record<RequisiteSection, boolean>>;
 
+export function nusModsCourseUrl(code: string): string {
+  return `https://nusmods.com/courses/${encodeURIComponent(code.trim().toUpperCase())}`;
+}
+
 // Match whole course-code tokens, not substrings (e.g. CS2103 is not CS2103T).
 // Keep the NUSMods order and remove repeated mentions of the same course.
 export function filterRequisiteCodes(rule: string | null, availableCodes: Iterable<string>): string[] {

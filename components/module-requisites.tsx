@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { Course } from '@/lib/curriculum';
-import { filterRequisiteCodes, getModuleRequisites, type ModuleRequisites, type RequisiteSection, type RequisiteSectionsOpen } from '@/lib/module-requisites';
+import { filterRequisiteCodes, getModuleRequisites, nusModsCourseUrl, type ModuleRequisites, type RequisiteSection, type RequisiteSectionsOpen } from '@/lib/module-requisites';
 
 type Result =
   | { status: 'loading' | 'missing' | 'error' }
@@ -79,7 +79,7 @@ export function ModuleRequisitesView({ code, availableCourses, openSections, onO
       {anyOpen && result.status === 'ready' && (
         <p className="mt-2 text-xs text-muted-foreground">
           <a
-            href={`https://nusmods.com/courses/${encodeURIComponent(code)}`}
+            href={nusModsCourseUrl(code)}
             target="_blank"
             rel="noreferrer"
             className="font-medium underline decoration-border underline-offset-2 hover:text-primary"
