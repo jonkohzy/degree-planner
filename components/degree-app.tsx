@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { CustomCourseDialog } from '@/components/custom-course-dialog';
+import { NusModsExportDialog } from '@/components/nusmods-export-dialog';
 import { PlannerView } from '@/components/planner-view';
 import { RequirementsView } from '@/components/requirements-view';
 import {
@@ -67,6 +68,7 @@ export function DegreeApp() {
   } = useDegreePlan();
   const [view, setViewState] = useState<View>('planner');
   const [customOpen, setCustomOpen] = useState(false);
+  const [nusModsExportOpen, setNusModsExportOpen] = useState(false);
   const [customSemester, setCustomSemester] = useState('unscheduled');
   const [notice, setNotice] = useState('Your progress is saved only in this browser.');
   const importInput = useRef<HTMLInputElement>(null);
@@ -251,6 +253,10 @@ export function DegreeApp() {
                 }}>
                   <Download data-icon="inline-start" /> Export
                 </Button>
+                <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => setNusModsExportOpen(true)}>
+                  Export to NUSMods
+                </Button>
+                <NusModsExportDialog items={plan.items} open={nusModsExportOpen} onOpenChange={setNusModsExportOpen} />
                 <AlertDialog>
                   <AlertDialogTrigger render={<Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" />}>
                     <RotateCcw data-icon="inline-start" /> Reset
