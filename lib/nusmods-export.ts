@@ -1,24 +1,47 @@
-type PlannedModule = { code: string; semester: string };
+type PlannedModule = {
+  code: string;
+  semester: string;
+  custom?: { title: string; units: number };
+};
 
-export function buildNusModsExport(items: readonly PlannedModule[], semesterKey: string) {
-  const semester = /^y[1-4]s([12])$/.exec(semesterKey)?.[1];
-  const codes = new Set<string>();
-  const skipped = new Set<string>();
-  const url = new URL(`https://nusmods.com/timetable/sem-${semester}/share`);
+export const DEFAULT_START_YEAR = 2025;
+export const PLAN_YEARS = 4;
 
-  if (semester) {
-    for (const item of items) {
-      if (item.semester !== semesterKey) continue;
-      const code = item.code.trim().toUpperCase();
-      if (/^[A-Z]+\d{4}[A-Z]*$/.test(code)) {
-        codes.add(code);
-      } else {
-        skipped.add(item.code);
-      }
-    }
-  }
+export function parseNusModsStartYear(value: string): number | null {
+  if (!/^\d{4}$/.test(value)) return null;
+  const year = Number(value);
+  return year >= 1900 && year <= 9999 - PLAN_YEARS ? year : null;
+}
 
-  // Empty values add the modules without specifying any lesson groups.
-  for (const code of codes) url.searchParams.set(code, '');
-  return { codes: [...codes], skipped: [...skipped], url: codes.size ? url.href : null };
+export function academicYearLabel(year: number) {
+  return `${year}/${year + 1}`;
+}
+
+export function buildNusModsPlannerExport(items: readonly PlannedModule[], startYear: number) {
+  const nextIndex = new Map<string, number>();
+
+  const modules = Object.fromEntries(items.map((item, position) => {
+    const term = /^y([1-4])s([12])$/.exec(item.semester);
+    // The NUSMods “Plan to Take” column is outside the regular academic years.
+    const year = term ? academicYearLabel(startYear + Number(term[1]) - 1) : '3000';
+    const semester = term ? Number(term[2]) : -2;
+    const bucket = `${year}:${semester}`;
+    const index = nextIndex.get(bucket) ?? 0;
+    nextIndex.set(bucket, index + 1);
+    const id = String(position);
+    return [id, { id, year, semester, index, moduleCode: item.code }];
+  }));
+
+  const custom = Object.fromEntries(items.flatMap((item) => item.custom
+    ? [[item.code, { title: item.custom.title, moduleCredit: item.custom.units }]]
+    : []));
+
+  return {
+    minYear: academicYearLabel(startYear),
+    maxYear: academicYearLabel(startYear + PLAN_YEARS - 1),
+    iblocs: false,
+    ignorePrereqCheck: false,
+    modules,
+    custom,
+  };
 }

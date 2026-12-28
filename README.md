@@ -14,9 +14,9 @@ The mappings that commonly disappear in generic planners are explicit here:
 - `CP3107` and `CP3110`: Communities & Engagement + 6 units of Industry Experience + Breadth & Depth.
 
 Overlapping requirements receive credit together, while each course's actual units count only once toward the 160-unit total.
-## Export to NUSMods
+## Export to NUSMods Planner
 
-Choose **Export to NUSMods** and select a planner semester to open its modules as a shared timetable. Opening the preview does not change your saved timetable; choosing **Import** in NUSMods replaces the saved timetable for that semester. Only module codes are sent, not class slots or progress. NUSMods uses its current academic year and may omit courses that are not offered in that semester. Unscheduled modules stay in the planner. Use **Export** for a full JSON backup instead.
+Choose **Export to NUSMods Planner**, set your Year 1 starting year, and download the JSON file. In [NUSMods Planner](https://nusmods.com/planner), choose **Upload** and select `nusmods-planner.json`. Uploading replaces the existing NUSMods plan. The file preserves semester placements, module order and manually entered course titles and units. Unscheduled modules go into “Plan to Take.” Use **Export** for a Degree Compass backup that also preserves completion status and requirements settings.
 
 ## Where your data lives
 

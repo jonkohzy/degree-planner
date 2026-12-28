@@ -33,6 +33,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useDegreePlan } from '@/hooks/use-degree-plan';
 import { COURSE_BY_CODE, SEMESTERS, type Course } from '@/lib/curriculum';
+import { saveJsonFile } from '@/lib/save-json-file';
 
 type View = 'planner' | 'requirements';
 
@@ -242,19 +243,13 @@ export function DegreeApp() {
                   <FileUp data-icon="inline-start" /> Import
                 </Button>
                 <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => {
-                  const blob = new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' });
-                  const url = URL.createObjectURL(blob);
-                  const link = document.createElement('a');
-                  link.href = url;
-                  link.download = 'degree-compass-backup.json';
-                  link.click();
-                  URL.revokeObjectURL(url);
+                  saveJsonFile(plan, 'degree-compass-backup.json');
                   setNotice('Backup exported as degree-compass-backup.json.');
                 }}>
                   <Download data-icon="inline-start" /> Export
                 </Button>
                 <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => setNusModsExportOpen(true)}>
-                  Export to NUSMods
+                  Export to NUSMods Planner
                 </Button>
                 <NusModsExportDialog items={plan.items} open={nusModsExportOpen} onOpenChange={setNusModsExportOpen} />
                 <AlertDialog>

@@ -1,33 +1,45 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildNusModsExport } from '../lib/nusmods-export.ts';
+import { buildNusModsPlannerExport, DEFAULT_START_YEAR, parseNusModsStartYear } from '../lib/nusmods-export.ts';
 
-test('exports only the chosen planner semester to the corresponding NUSMods term', () => {
-  const result = buildNusModsExport([
-    { code: 'CS1101S', semester: 'y1s1' },
-    { code: 'MA2001', semester: 'y2s2' },
-    { code: ' cs2040s ', semester: 'y2s2' },
-    { code: 'CS2040S', semester: 'y2s2' },
-    { code: 'CS2100', semester: 'unscheduled' },
-    { code: 'EXCHANGE & TEST', semester: 'y2s2' },
-  ], 'y2s2');
-
-  assert.deepEqual(result, {
-    codes: ['MA2001', 'CS2040S'],
-    skipped: ['EXCHANGE & TEST'],
-    url: 'https://nusmods.com/timetable/sem-2/share?MA2001=&CS2040S=',
+test('exports the whole four-year plan in NUSMods Planner format', () => {
+  const items = [
+    { code: 'CS1101S', semester: 'y1s1', status: 'completed', requisitesOpen: { preclusion: true } },
+    { code: 'GEC1028', semester: 'unscheduled' },
+    { code: 'CS1231S', semester: 'y1s1' },
+    { code: 'CS2109S', semester: 'y2s2' },
+    { code: 'CS3230', semester: 'y3s1' },
+    { code: 'CP3107', semester: 'y4s1' },
+    { code: 'CP3880', semester: 'unscheduled' },
+  ];
+  assert.deepEqual(buildNusModsPlannerExport(items, DEFAULT_START_YEAR), {
+    minYear: '2025/2026', maxYear: '2028/2029', iblocs: false, ignorePrereqCheck: false,
+    modules: {
+      '0': { id: '0', year: '2025/2026', semester: 1, index: 0, moduleCode: 'CS1101S' },
+      '1': { id: '1', year: '3000', semester: -2, index: 0, moduleCode: 'GEC1028' },
+      '2': { id: '2', year: '2025/2026', semester: 1, index: 1, moduleCode: 'CS1231S' },
+      '3': { id: '3', year: '2026/2027', semester: 2, index: 0, moduleCode: 'CS2109S' },
+      '4': { id: '4', year: '2027/2028', semester: 1, index: 0, moduleCode: 'CS3230' },
+      '5': { id: '5', year: '2028/2029', semester: 1, index: 0, moduleCode: 'CP3107' },
+      '6': { id: '6', year: '3000', semester: -2, index: 1, moduleCode: 'CP3880' },
+    },
+    custom: {},
   });
 });
 
-test('does not generate links for unscheduled, invalid, or empty semesters', () => {
-  const items = [{ code: 'CS2100', semester: 'unscheduled' }];
-  for (const semester of ['unscheduled', 'y5s1', 'y1s1']) {
-    assert.equal(buildNusModsExport(items, semester).url, null);
-  }
+test('uses the chosen start year and preserves manually entered titles and units', () => {
+  const data = buildNusModsPlannerExport([
+    { code: 'EXCHANGE', semester: 'y4s2', custom: { title: 'Exchange elective', units: 6 } },
+  ], 2024);
+  assert.equal(data.minYear, '2024/2025');
+  assert.equal(data.maxYear, '2027/2028');
+  assert.deepEqual(data.modules['0'], { id: '0', year: '2027/2028', semester: 2, index: 0, moduleCode: 'EXCHANGE' });
+  assert.deepEqual(data.custom, { EXCHANGE: { title: 'Exchange elective', moduleCredit: 6 } });
 });
 
-test('does not let a custom course code add query parameters', () => {
-  const result = buildNusModsExport([{ code: 'CS2100&hidden=CS2100', semester: 'y1s1' }], 'y1s1');
-  assert.equal(result.url, null);
-  assert.deepEqual(result.skipped, ['CS2100&hidden=CS2100']);
+test('only accepts supported four-digit starting years', () => {
+  assert.equal(parseNusModsStartYear('2025'), 2025);
+  for (const year of ['', '25', '2025/2026', '202A', '9999']) {
+    assert.equal(parseNusModsStartYear(year), null);
+  }
 });
