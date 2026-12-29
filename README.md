@@ -14,9 +14,13 @@ The mappings that commonly disappear in generic planners are explicit here:
 - `CP3107` and `CP3110`: Communities & Engagement + 6 units of Industry Experience + Breadth & Depth.
 
 Overlapping requirements receive credit together, while each course's actual units count only once toward the 160-unit total.
+
+Each Semester 2 card can add **Special Term Part 1** and **Part 2** for its academic year. Enabled terms are saved with the plan. You can hide an empty term or move modules between it and regular semesters. Term placement does not verify course availability.
+
+The **Minor · Quantitative Finance** course group uses the [NUS Mathematics minor list](https://www.math.nus.edu.sg/ug/majmin/minors/qfmin/). Courses already listed under the CS mathematics requirements keep their original placement and are marked as QF minor options. This is a course list, not a minor completion checker.
 ## Export to NUSMods Planner
 
-Choose **Export to NUSMods Planner**, set your Year 1 starting year, and download the JSON file. In [NUSMods Planner](https://nusmods.com/planner), choose **Upload** and select `nusmods-planner.json`. Uploading replaces the existing NUSMods plan. The file preserves semester placements, module order and manually entered course titles and units. Unscheduled modules go into “Plan to Take.” Use **Export** for a Degree Compass backup that also preserves completion status and requirements settings.
+Choose **Export to NUSMods Planner**, set your Year 1 starting year, and download the JSON file. In [NUSMods Planner](https://nusmods.com/planner), choose **Upload** and select `nusmods-planner.json`. Uploading replaces the existing NUSMods plan. The file preserves semester and Special Term placements, module order and manually entered course titles and units. Unscheduled modules go into “Plan to Take.” Use **Export** for a Degree Compass backup that also preserves completion status and requirements settings.
 
 ## Where your data lives
 

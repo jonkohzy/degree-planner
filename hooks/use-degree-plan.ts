@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { COURSE_BY_CODE, type Course } from '@/lib/curriculum';
+import { COURSE_BY_CODE, SEMESTERS, type Course } from '@/lib/curriculum';
 import type { RequisiteSection } from '@/lib/module-requisites';
 import {
   EMPTY_PLAN,
@@ -89,6 +89,17 @@ export function useDegreePlan() {
     }));
   }, []);
 
+  const setSpecialTerm = useCallback((key: string, enabled: boolean) => {
+    if (!SEMESTERS.some((term) => term.key === key && term.special)) return;
+    setPlan((current) => {
+      if (!enabled && current.items.some((item) => item.semester === key)) return current;
+      const specialTerms = new Set(current.specialTerms ?? []);
+      if (enabled) specialTerms.add(key);
+      else specialTerms.delete(key);
+      return { ...current, specialTerms: [...specialTerms] };
+    });
+  }, []);
+
   const setRequisiteOpen = useCallback((id: string, section: RequisiteSection, open: boolean) => {
     setPlan((current) => ({
       ...current,
@@ -126,6 +137,7 @@ export function useDegreePlan() {
     removeCourse,
     toggleCompleted,
     moveCourse,
+    setSpecialTerm,
     setRequisiteOpen,
     updateSettings,
     resetPlan,

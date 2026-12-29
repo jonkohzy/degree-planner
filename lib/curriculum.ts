@@ -38,6 +38,7 @@ export type Course = {
   group: string;
   focusPrimary?: FocusArea[];
   focusElective?: FocusArea[];
+  qfMinor?: boolean;
   note?: string;
 };
 
@@ -427,6 +428,45 @@ const focusElectives: Course[] = Object.entries(focusElectiveCodes).flatMap(([ar
   ),
 );
 
+export const QF_MINOR_GROUP = 'Minor · Quantitative Finance';
+
+// NUS Mathematics minor requirements for AY2021/22 onward; titles and units
+// cross-checked with NUSMods, including the MA15xx options.
+const quantitativeFinanceMinor: Array<[string, string, number?]> = [
+  ['QF1100', 'Introduction to Quantitative Finance'],
+  ['QF2104', 'Fundamentals of Quantitative Finance'],
+  ['QF3101', 'Investment Instruments and Risk Management'],
+  ['MA2301', 'Basic Applied Mathematics (no longer offered)'],
+  ['MA1312', 'Calculus with Applications'],
+  ['MA1505', 'Mathematics I'],
+  ['MA1508E', 'Linear Algebra for Engineering'],
+  ['MA1511', 'Engineering Calculus', 2],
+  ['MA1512', 'Differential Equations for Engineering', 2],
+  ['MA1513', 'Linear Algebra with Differential Equations', 2],
+  ['MA1521', 'Calculus for Computing'],
+  ['MA1522', 'Linear Algebra for Computing'],
+  ['MA1531', 'Calculus for Data Science'],
+  ['MA2001', 'Linear Algebra I'],
+  ['MA2002', 'Calculus'],
+  ['MA2104', 'Multivariable Calculus'],
+  ['MA2213', 'Numerical Analysis I'],
+  ['MA2216', 'Probability (old code)'],
+  ['MA2116', 'Probability'],
+  ['MA2116T', 'Probability (T)'],
+  ['ST2131', 'Probability'],
+  ['MA2311', 'Techniques in Advanced Calculus'],
+  ['DSA2102', 'Essential Data Analytics Tools: Numerical Computation'],
+  ['QF2103', 'Computing with AI for Quantitative Finance'],
+  ['ST2334', 'Probability and Statistics'],
+  ['QF3103', 'Advanced Mathematics in Quantitative Finance'],
+  ['ST3131', 'Regression Analysis'],
+  ['EC3303', 'Econometrics I'],
+  ...(['FIN3702', 'FIN3702A', 'FIN3702B', 'FIN3702C', 'FIN3702D'] as const).map(
+    (code): [string, string] => [code, 'Investment Analysis and Portfolio Management'],
+  ),
+  ['FIN3716', 'Financial Modelling'],
+];
+
 const baseCourses: Course[] = [
   course('CS1101S', 'Programming Methodology', ['ge-digital'], 'Common · University Pillars'),
   course('ES2660', 'Communicating in the Information Age', ['ge-expression'], 'Common · University Pillars'),
@@ -492,25 +532,39 @@ function mergeCatalog(items: Course[]) {
   return [...merged.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export const COURSE_CATALOG = mergeCatalog(baseCourses);
+const degreeCatalog = mergeCatalog(baseCourses);
+const qfOptions = new Set(quantitativeFinanceMinor.map(([code]) => code));
+const degreeCodes = new Set(degreeCatalog.map(({ code }) => code));
+export const COURSE_CATALOG = [
+  ...degreeCatalog.map((entry) => qfOptions.has(entry.code) ? { ...entry, qfMinor: true } : entry),
+  ...quantitativeFinanceMinor.filter(([code]) => !degreeCodes.has(code)).map(([code, title, units]) =>
+    course(code, title, ['ue'], QF_MINOR_GROUP, units, { qfMinor: true }),
+  ),
+].sort((a, b) => a.code.localeCompare(b.code));
 export const COURSE_BY_CODE = new Map(COURSE_CATALOG.map((item) => [item.code, item]));
 export const FOCUS_AREAS = Object.keys(focusPrimaries) as FocusArea[];
 
-export const SEMESTERS = [
+export type SemesterSlot = { key: string; label: string; year: string; special?: true };
+
+export const SEMESTERS: readonly SemesterSlot[] = [
   { key: 'unscheduled', label: 'Unscheduled', year: 'Backlog' },
-  { key: 'y1s1', label: 'Semester 1', year: 'Year 1' },
-  { key: 'y1s2', label: 'Semester 2', year: 'Year 1' },
-  { key: 'y2s1', label: 'Semester 1', year: 'Year 2' },
-  { key: 'y2s2', label: 'Semester 2', year: 'Year 2' },
-  { key: 'y3s1', label: 'Semester 1', year: 'Year 3' },
-  { key: 'y3s2', label: 'Semester 2', year: 'Year 3' },
-  { key: 'y4s1', label: 'Semester 1', year: 'Year 4' },
-  { key: 'y4s2', label: 'Semester 2', year: 'Year 4' },
-] as const;
+  ...[1, 2, 3, 4].flatMap((n): SemesterSlot[] => [
+    { key: `y${n}s1`, label: 'Semester 1', year: `Year ${n}` },
+    { key: `y${n}s2`, label: 'Semester 2', year: `Year ${n}` },
+    { key: `y${n}s3`, label: 'Special Term Part 1', year: `Year ${n}`, special: true },
+    { key: `y${n}s4`, label: 'Special Term Part 2', year: `Year ${n}`, special: true },
+  ]),
+];
+
+export function visibleSemesters(items: readonly { semester: string }[], specialTerms: readonly string[] = []) {
+  const visible = new Set([...specialTerms, ...items.map(({ semester }) => semester)]);
+  return SEMESTERS.filter((term) => !term.special || visible.has(term.key));
+}
 
 export const SOURCES = {
   cohort: 'https://www.comp.nus.edu.sg/cug/per-cohort/cs/cs-22-23/',
   common: 'https://www.comp.nus.edu.sg/cug/soc-22-23/',
   generalEducation: 'https://www.nus.edu.sg/registrar/academic-information-policies/undergraduate-students/general-education/list-of-courses-approved-under-the-ge-pillars',
   focus: 'https://www.comp.nus.edu.sg/programmes/ug/focus/',
+  qfMinor: 'https://www.math.nus.edu.sg/ug/majmin/minors/qfmin/',
 };

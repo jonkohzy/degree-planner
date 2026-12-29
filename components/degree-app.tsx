@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
   FileUp,
@@ -32,7 +32,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useDegreePlan } from '@/hooks/use-degree-plan';
-import { COURSE_BY_CODE, SEMESTERS, type Course } from '@/lib/curriculum';
+import { COURSE_BY_CODE, visibleSemesters, type Course } from '@/lib/curriculum';
 import { saveJsonFile } from '@/lib/save-json-file';
 
 type View = 'planner' | 'requirements';
@@ -62,6 +62,7 @@ export function DegreeApp() {
     removeCourse,
     toggleCompleted,
     moveCourse,
+    setSpecialTerm,
     setRequisiteOpen,
     updateSettings,
     resetPlan,
@@ -73,6 +74,7 @@ export function DegreeApp() {
   const [customSemester, setCustomSemester] = useState('unscheduled');
   const [notice, setNotice] = useState('Your progress is saved only in this browser.');
   const importInput = useRef<HTMLInputElement>(null);
+  const semesters = useMemo(() => visibleSemesters(plan.items, plan.specialTerms), [plan.items, plan.specialTerms]);
 
   useEffect(() => {
     const readHash = () => setViewState(window.location.hash === '#/requirements' ? 'requirements' : 'planner');
@@ -135,7 +137,7 @@ export function DegreeApp() {
         type: 'object',
         properties: {
           code: { type: 'string', description: 'NUS course code, for example CDE2501 or CP3107.' },
-          semester: { type: 'string', enum: SEMESTERS.map((semester) => semester.key) },
+          semester: { type: 'string', enum: semesters.map((semester) => semester.key) },
         },
         required: ['code', 'semester'],
         additionalProperties: false,
@@ -147,7 +149,7 @@ export function DegreeApp() {
         const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
         const semester = typeof data.semester === 'string' ? data.semester : '';
         if (!COURSE_BY_CODE.has(code)) throw new Error(`${code || 'Course'} is not in the curated catalog.`);
-        if (!SEMESTERS.some((entry) => entry.key === semester)) throw new Error('Semester is not valid.');
+        if (!semesters.some((entry) => entry.key === semester)) throw new Error('Semester is not valid.');
         const result = addCourse(code, semester);
         if (result !== 'added') throw new Error(result === 'exists' ? `${code} is already planned.` : `${code} could not be added.`);
         setNotice(`${code} added through a browser tool.`);
@@ -186,7 +188,7 @@ export function DegreeApp() {
     });
 
     return () => lifecycle.abort();
-  }, [addCourse, evaluation, plan.items, toggleCompleted]);
+  }, [addCourse, evaluation, plan.items, semesters, toggleCompleted]);
 
   const plannedPercent = Math.min(100, Math.round((evaluation.uniqueUnits / 160) * 100));
   const completedPercent = Math.min(100, Math.round((evaluation.completedUnits / 160) * 100));
@@ -334,6 +336,8 @@ export function DegreeApp() {
         {view === 'planner' ? (
           <PlannerView
             items={plan.items}
+            semesters={semesters}
+            onSpecialTermChange={setSpecialTerm}
             evaluation={evaluation}
             onAdd={announceAdd}
             onRemove={(id) => {
@@ -373,6 +377,7 @@ export function DegreeApp() {
         open={customOpen}
         onOpenChange={setCustomOpen}
         defaultSemester={customSemester}
+        semesters={semesters}
         onAdd={(course: Course, semester) => {
           const result = addCustomCourse(course, semester);
           if (result === 'added') setNotice(`${course.code} added as a manually classified course.`);

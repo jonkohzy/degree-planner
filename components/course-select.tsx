@@ -5,7 +5,7 @@ import {
   NativeSelectOptGroup,
   NativeSelectOption,
 } from '@/components/ui/native-select';
-import { TAG_LABELS, type Course } from '@/lib/curriculum';
+import { QF_MINOR_GROUP, TAG_LABELS, type Course } from '@/lib/curriculum';
 
 type CourseSelectProps = {
   courses: Course[];
@@ -32,7 +32,8 @@ export function courseOptionLabel(course: Course) {
   const effects = course.tags
     .filter((tag) => visibleEffects.has(tag))
     .map((tag) => TAG_LABELS[tag]);
-  return `${course.code} · ${course.title}${effects.length > 1 ? ` · ${effects.join(' + ')}` : ''}`;
+  const minor = course.qfMinor && course.group !== QF_MINOR_GROUP ? ' · QF minor option' : '';
+  return `${course.code} · ${course.title}${effects.length > 1 ? ` · ${effects.join(' + ')}` : ''}${minor}`;
 }
 
 export function CourseSelect({

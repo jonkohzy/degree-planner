@@ -26,12 +26,14 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@/components/ui/native-select';
-import { COURSE_CATALOG, SEMESTERS, TAG_LABELS, type Course } from '@/lib/curriculum';
+import { COURSE_CATALOG, SEMESTERS, SOURCES, TAG_LABELS, type Course, type SemesterSlot } from '@/lib/curriculum';
 import { nusModsCourseUrl, type RequisiteSection } from '@/lib/module-requisites';
 import { resolveCourse, type DegreeEvaluation, type PlanItem } from '@/lib/planner';
 
 type PlannerViewProps = {
   items: PlanItem[];
+  semesters: readonly SemesterSlot[];
+  onSpecialTermChange: (key: string, enabled: boolean) => void;
   evaluation: DegreeEvaluation;
   onAdd: (code: string, semester?: string) => void;
   onRemove: (id: string) => void;
@@ -43,6 +45,8 @@ type PlannerViewProps = {
 
 export function PlannerView({
   items,
+  semesters,
+  onSpecialTermChange,
   evaluation,
   onAdd,
   onRemove,
@@ -66,6 +70,7 @@ export function PlannerView({
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted-foreground">
             Add a course directly to a semester, then tick it off when completed. Requirement overlaps update everywhere automatically.
           </p>
+          <p className="mt-1 text-sm text-muted-foreground">Add Special Terms from each Semester 2 card. Browse <a className="underline underline-offset-2 hover:text-primary" href={SOURCES.qfMinor} target="_blank" rel="noreferrer">Quantitative Finance minor requirements</a> or find the courses in the dropdowns.</p>
         </div>
         <Button variant="outline" onClick={() => onOpenCustom()}>
           <Plus data-icon="inline-start" /> Add a course manually
@@ -92,12 +97,14 @@ export function PlannerView({
       )}
 
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {SEMESTERS.map((semester) => {
+        {semesters.map((semester) => {
           const semesterItems = items.filter((item) => item.semester === semester.key);
           return (
             <SemesterCard
               key={semester.key}
               semester={semester}
+              semesters={semesters}
+              onSpecialTermChange={onSpecialTermChange}
               items={semesterItems}
               plannedCodes={plannedCodes}
               availableCourses={availableCourses}
@@ -117,6 +124,8 @@ export function PlannerView({
 
 function SemesterCard({
   semester,
+  semesters,
+  onSpecialTermChange,
   items,
   plannedCodes,
   availableCourses,
@@ -127,7 +136,9 @@ function SemesterCard({
   onRequisiteOpen,
   onOpenCustom,
 }: {
-  semester: (typeof SEMESTERS)[number];
+  semester: SemesterSlot;
+  semesters: readonly SemesterSlot[];
+  onSpecialTermChange: (key: string, enabled: boolean) => void;
   items: PlanItem[];
   plannedCodes: Set<string>;
   availableCourses: ReadonlyMap<string, Course>;
@@ -140,6 +151,9 @@ function SemesterCard({
 }) {
   const units = items.reduce((sum, item) => sum + (resolveCourse(item)?.units ?? 0), 0);
   const isBacklog = semester.key === 'unscheduled';
+  const addableTerms = semester.label === 'Semester 2'
+    ? SEMESTERS.filter((term) => term.special && term.year === semester.year && !semesters.some((visible) => visible.key === term.key))
+    : [];
   return (
     <Card className={`min-h-[390px] rounded-2xl ${isBacklog ? 'ring-2 ring-accent' : ''}`}>
       <CardHeader className="border-b">
@@ -161,7 +175,7 @@ function SemesterCard({
         ) : (
           <div className="space-y-3">
             {items.map((item) => (
-              <ModuleCard key={item.id} item={item} availableCourses={availableCourses} onRemove={onRemove} onToggle={onToggle} onMove={onMove} onRequisiteOpen={onRequisiteOpen} />
+              <ModuleCard key={item.id} item={item} semesters={semesters} availableCourses={availableCourses} onRemove={onRemove} onToggle={onToggle} onMove={onMove} onRequisiteOpen={onRequisiteOpen} />
             ))}
           </div>
         )}
@@ -177,6 +191,16 @@ function SemesterCard({
           <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => onOpenCustom(semester.key)}>
             <Plus data-icon="inline-start" /> Other / approved course
           </Button>
+          {addableTerms.map((term) => (
+            <Button key={term.key} variant="outline" size="sm" className="w-full" aria-label={`Add ${term.year} ${term.label}`} onClick={() => onSpecialTermChange(term.key, true)}>
+              <Plus data-icon="inline-start" /> Add {term.label}
+            </Button>
+          ))}
+          {semester.special && !items.length && (
+            <Button variant="ghost" size="sm" className="w-full text-muted-foreground" aria-label={`Hide ${semester.year} ${semester.label}`} onClick={() => onSpecialTermChange(semester.key, false)}>
+              Hide empty Special Term
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -185,6 +209,7 @@ function SemesterCard({
 
 function ModuleCard({
   item,
+  semesters,
   availableCourses,
   onRemove,
   onToggle,
@@ -192,6 +217,7 @@ function ModuleCard({
   onRequisiteOpen,
 }: {
   item: PlanItem;
+  semesters: readonly SemesterSlot[];
   availableCourses: ReadonlyMap<string, Course>;
   onRemove: (id: string) => void;
   onToggle: (id: string) => void;
@@ -235,6 +261,7 @@ function ModuleCard({
             {visibleTags.map((tag) => (
               <Badge key={tag} variant="outline" className="h-5 max-w-full text-xs">{TAG_LABELS[tag]}</Badge>
             ))}
+            {course.qfMinor && <Badge variant="outline" className="h-5 text-xs">QF minor option</Badge>}
             {course.tags.length > visibleTags.length + Number(course.tags.includes('breadth')) && (
               <Badge variant="secondary" className="h-5 text-xs">+{course.tags.length - visibleTags.length - Number(course.tags.includes('breadth'))}</Badge>
             )}
@@ -256,7 +283,7 @@ function ModuleCard({
           className="min-w-0 flex-1 [&_select]:w-full [&_select]:text-sm"
           onChange={(event) => onMove(item.id, event.target.value)}
         >
-          {SEMESTERS.map((semester) => (
+          {semesters.map((semester) => (
             <NativeSelectOption key={semester.key} value={semester.key}>{semester.year} · {semester.label}</NativeSelectOption>
           ))}
         </NativeSelect>

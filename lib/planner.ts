@@ -28,6 +28,7 @@ export type StoredPlan = {
   version: 1;
   items: PlanItem[];
   settings: PlannerSettings;
+  specialTerms?: string[];
 };
 
 export const EMPTY_PLAN: StoredPlan = {

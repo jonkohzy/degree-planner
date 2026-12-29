@@ -18,7 +18,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@/components/ui/native-select';
-import { SEMESTERS, type Course, type RequirementTag } from '@/lib/curriculum';
+import { type Course, type RequirementTag, type SemesterSlot } from '@/lib/curriculum';
 
 type Classification = 'ue' | 'breadth' | 'cd' | 'industry';
 
@@ -26,6 +26,7 @@ type CustomCourseDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultSemester: string;
+  semesters: readonly SemesterSlot[];
   onAdd: (course: Course, semester: string) => 'added' | 'exists' | 'invalid';
 };
 
@@ -40,6 +41,7 @@ export function CustomCourseDialog({
   open,
   onOpenChange,
   defaultSemester,
+  semesters,
   onAdd,
 }: CustomCourseDialogProps) {
   const [code, setCode] = useState('');
@@ -168,7 +170,7 @@ export function CustomCourseDialog({
               className="w-full [&_select]:h-10 [&_select]:w-full"
               onChange={(event) => setSemester(event.target.value)}
             >
-              {SEMESTERS.map((entry) => (
+              {semesters.map((entry) => (
                 <NativeSelectOption key={entry.key} value={entry.key}>{entry.year} · {entry.label}</NativeSelectOption>
               ))}
             </NativeSelect>

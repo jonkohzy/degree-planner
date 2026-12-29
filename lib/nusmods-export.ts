@@ -21,7 +21,8 @@ export function buildNusModsPlannerExport(items: readonly PlannedModule[], start
   const nextIndex = new Map<string, number>();
 
   const modules = Object.fromEntries(items.map((item, position) => {
-    const term = /^y([1-4])s([12])$/.exec(item.semester);
+    // NUSMods uses semester 3 and 4 for Special Term Parts 1 and 2.
+    const term = /^y([1-4])s([1-4])$/.exec(item.semester);
     // The NUSMods “Plan to Take” column is outside the regular academic years.
     const year = term ? academicYearLabel(startYear + Number(term[1]) - 1) : '3000';
     const semester = term ? Number(term[2]) : -2;

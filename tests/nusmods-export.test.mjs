@@ -43,3 +43,14 @@ test('only accepts supported four-digit starting years', () => {
     assert.equal(parseNusModsStartYear(year), null);
   }
 });
+
+test('exports both Special Term parts in the correct academic year instead of the backlog', () => {
+  const data = buildNusModsPlannerExport([
+    { code: 'CS1003', semester: 'y2s3' },
+    { code: 'QF1100', semester: 'y2s4' },
+    { code: 'QF2104', semester: 'y4s4' },
+  ], 2025);
+  assert.deepEqual(Object.values(data.modules).map(({ year, semester, index }) => [year, semester, index]), [
+    ['2026/2027', 3, 0], ['2026/2027', 4, 0], ['2028/2029', 4, 0],
+  ]);
+});
