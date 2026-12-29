@@ -352,6 +352,7 @@ export function DegreeApp() {
           <PlannerView
             items={plan.items}
             semesters={semesters}
+            startYear={plan.nusMods?.startYear}
             onSpecialTermChange={setSpecialTerm}
             evaluation={evaluation}
             onAdd={announceAdd}

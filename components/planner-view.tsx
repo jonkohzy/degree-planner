@@ -18,7 +18,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -28,11 +27,13 @@ import {
 } from '@/components/ui/native-select';
 import { COURSE_CATALOG, SEMESTERS, SOURCES, TAG_LABELS, type Course, type SemesterSlot } from '@/lib/curriculum';
 import { nusModsCourseUrl, type RequisiteSection } from '@/lib/module-requisites';
+import { academicYearLabel } from '@/lib/nusmods-export';
 import { resolveCourse, type DegreeEvaluation, type PlanItem } from '@/lib/planner';
 
 type PlannerViewProps = {
   items: PlanItem[];
   semesters: readonly SemesterSlot[];
+  startYear?: number;
   onSpecialTermChange: (key: string, enabled: boolean) => void;
   evaluation: DegreeEvaluation;
   onAdd: (code: string, semester?: string) => void;
@@ -46,6 +47,7 @@ type PlannerViewProps = {
 export function PlannerView({
   items,
   semesters,
+  startYear,
   onSpecialTermChange,
   evaluation,
   onAdd,
@@ -60,6 +62,10 @@ export function PlannerView({
   for (const item of items) {
     if (item.custom) availableCourses.set(item.code, item.custom);
   }
+  const outsideTimeline = SEMESTERS.filter(({ key }) => key === 'unscheduled' || key === 'exemptions').reverse();
+  const timeline = semesters.filter(({ key }) => !outsideTimeline.some((term) => term.key === key));
+  const years = [...new Set(timeline.map(({ year }) => year))];
+  const blockProps = { items, semesters, plannedCodes, availableCourses, onSpecialTermChange, onAdd, onRemove, onToggle, onMove, onRequisiteOpen, onOpenCustom };
 
   return (
     <section aria-labelledby="planner-heading" className="space-y-5">
@@ -96,35 +102,63 @@ export function PlannerView({
         </div>
       )}
 
-      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {semesters.map((semester) => {
-          const semesterItems = items.filter((item) => item.semester === semester.key);
+      <div className="space-y-7">
+        {years.map((year, index) => {
+          const terms = timeline.filter((term) => term.year === year);
+          const specialTerms = terms.filter((term) => term.special);
+          const headingId = `planner-year-${index + 1}`;
           return (
-            <SemesterCard
-              key={semester.key}
-              semester={semester}
-              semesters={semesters}
-              onSpecialTermChange={onSpecialTermChange}
-              items={semesterItems}
-              plannedCodes={plannedCodes}
-              availableCourses={availableCourses}
-              onAdd={onAdd}
-              onRemove={onRemove}
-              onToggle={onToggle}
-              onMove={onMove}
-              onRequisiteOpen={onRequisiteOpen}
-              onOpenCustom={onOpenCustom}
-            />
+            <section key={year} aria-labelledby={headingId} className="space-y-3">
+              <h2 id={headingId} className="font-display text-xl font-bold">
+                {year}{startYear !== undefined && <span className="ml-2 text-sm font-medium text-muted-foreground">AY {academicYearLabel(startYear + index)}</span>}
+              </h2>
+              <div className={`grid items-start gap-4 md:grid-cols-2 ${specialTerms.length ? 'lg:grid-cols-3' : ''}`}>
+                {terms.filter((term) => !term.special).map((term) => (
+                  <SemesterBlock key={term.key} terms={[term]} {...blockProps} />
+                ))}
+                {specialTerms.length > 0 && <SemesterBlock terms={specialTerms} {...blockProps} />}
+              </div>
+            </section>
           );
         })}
       </div>
+
+      <section aria-labelledby="outside-timeline-heading" className="space-y-3 border-t pt-6">
+        <h2 id="outside-timeline-heading" className="font-display text-xl font-bold">Outside the timeline</h2>
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          {outsideTimeline.map((term) => <SemesterBlock key={term.key} terms={[term]} {...blockProps} />)}
+        </div>
+      </section>
     </section>
   );
 }
 
-function SemesterCard({
+type SemesterContentProps = Omit<PlannerViewProps, 'evaluation' | 'startYear'> & {
+  semester: SemesterSlot;
+  plannedCodes: Set<string>;
+  availableCourses: ReadonlyMap<string, Course>;
+  grouped: boolean;
+};
+
+function SemesterBlock({ terms, ...props }: Omit<SemesterContentProps, 'semester' | 'grouped'> & { terms: SemesterSlot[] }) {
+  const grouped = terms.length > 1;
+  return (
+    <Card className={`min-w-0 rounded-2xl ${terms[0]?.key === 'unscheduled' ? 'ring-2 ring-accent' : ''}`}>
+      {grouped && <CardHeader className="border-b">
+        <CardTitle><h3 className="font-display text-lg font-bold">Special Terms</h3></CardTitle>
+      </CardHeader>}
+      {terms.map((semester) => (
+        <SemesterContent key={semester.key} semester={semester} grouped={grouped} {...props}
+          items={props.items.filter((item) => item.semester === semester.key)} />
+      ))}
+    </Card>
+  );
+}
+
+function SemesterContent({
   semester,
   semesters,
+  grouped,
   onSpecialTermChange,
   items,
   plannedCodes,
@@ -135,33 +169,22 @@ function SemesterCard({
   onMove,
   onRequisiteOpen,
   onOpenCustom,
-}: {
-  semester: SemesterSlot;
-  semesters: readonly SemesterSlot[];
-  onSpecialTermChange: (key: string, enabled: boolean) => void;
-  items: PlanItem[];
-  plannedCodes: Set<string>;
-  availableCourses: ReadonlyMap<string, Course>;
-  onAdd: (code: string, semester?: string) => void;
-  onRemove: (id: string) => void;
-  onToggle: (id: string) => void;
-  onMove: (id: string, semester: string) => void;
-  onRequisiteOpen: (id: string, section: RequisiteSection, open: boolean) => void;
-  onOpenCustom: (semester?: string) => void;
-}) {
+}: SemesterContentProps) {
   const units = items.reduce((sum, item) => sum + (resolveCourse(item)?.units ?? 0), 0);
   const isBacklog = semester.key === 'unscheduled';
   const isExemptions = semester.key === 'exemptions';
   const addableTerms = semester.label === 'Semester 2'
     ? SEMESTERS.filter((term) => term.special && term.year === semester.year && !semesters.some((visible) => visible.key === term.key))
     : [];
+  const Heading = grouped ? 'h4' : 'h3';
   return (
-    <Card className={`min-h-[390px] rounded-2xl ${isBacklog ? 'ring-2 ring-accent' : ''}`}>
+    <div className="space-y-3 [&+&]:border-t [&+&]:pt-4">
       <CardHeader className="border-b">
-        <CardDescription className="flex items-center gap-1.5">
-          {isBacklog ? <Clock3 className="size-3.5" /> : null}{semester.year}
-        </CardDescription>
-        <CardTitle className="font-display text-lg font-bold">{semester.label}</CardTitle>
+        <CardTitle>
+          <Heading className="flex items-center gap-1.5 font-display text-lg font-bold">
+            {isBacklog ? <><Clock3 className="size-4" /> Backlog</> : semester.label}
+          </Heading>
+        </CardTitle>
         <CardAction><Badge variant="secondary">{isExemptions ? 'No earned units' : `${units} units`}</Badge></CardAction>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
@@ -170,7 +193,7 @@ function SemesterCard({
             <Circle className="mb-3 size-7 text-border" strokeWidth={1.5} />
             <p className="text-sm font-semibold">Nothing here yet</p>
             <p className="mt-1 max-w-48 text-sm leading-5 text-muted-foreground">
-              {isBacklog ? 'Courses added from Requirements will wait here.' : 'Choose a course below to start this semester.'}
+              {isBacklog ? 'Courses added from Requirements will wait here.' : isExemptions ? 'Exemptions from a NUSMods backup will appear here.' : 'Choose a course below to start this semester.'}
             </p>
           </div>
         ) : (
@@ -192,7 +215,7 @@ function SemesterCard({
           {!isExemptions && <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => onOpenCustom(semester.key)}>
             <Plus data-icon="inline-start" /> Other / approved course
           </Button>}
-          {isExemptions && <p className="text-sm text-muted-foreground">Imported exemptions are kept for NUSMods and don’t count as earned credit in this planner.</p>}
+          {isExemptions && <p className="text-sm text-muted-foreground">Exemptions are included in NUSMods backups and contribute zero earned units in this planner.</p>}
           {addableTerms.map((term) => (
             <Button key={term.key} variant="outline" size="sm" className="w-full" aria-label={`Add ${term.year} ${term.label}`} onClick={() => onSpecialTermChange(term.key, true)}>
               <Plus data-icon="inline-start" /> Add {term.label}
@@ -205,7 +228,7 @@ function SemesterCard({
           )}
         </div>
       </CardContent>
-    </Card>
+    </div>
   );
 }
 
