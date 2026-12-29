@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { CourseSelect } from '@/components/course-select';
+import { QfMinorTracker } from '@/components/qf-minor-tracker';
 import {
   Accordion,
   AccordionContent,
@@ -96,6 +97,8 @@ export function RequirementsView({
           <StatusPill status="missing" label="Needs planning" />
         </div>
       </div>
+
+      <QfMinorTracker enabled={settings.trackQfMinor === true} items={items} onEnable={(trackQfMinor) => onUpdateSettings({ trackQfMinor })} onAdd={onAdd} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <OverlapCard
@@ -378,7 +381,7 @@ function RuleCard({
             <p className="mb-2 text-sm font-semibold">Satisfied or planned by</p>
             <div className="flex flex-wrap gap-2">
               {rule.contributors.map((code) => {
-                const completed = items.find((item) => item.code === code)?.status === 'completed';
+                const completed = items.some((item) => item.code === code && item.status === 'completed' && item.semester !== 'exemptions');
                 return (
                   <Badge key={code} variant={completed ? 'default' : 'secondary'}>
                     {completed ? <Check className="size-3" /> : <CircleDashed className="size-3" />}

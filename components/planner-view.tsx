@@ -151,6 +151,7 @@ function SemesterCard({
 }) {
   const units = items.reduce((sum, item) => sum + (resolveCourse(item)?.units ?? 0), 0);
   const isBacklog = semester.key === 'unscheduled';
+  const isExemptions = semester.key === 'exemptions';
   const addableTerms = semester.label === 'Semester 2'
     ? SEMESTERS.filter((term) => term.special && term.year === semester.year && !semesters.some((visible) => visible.key === term.key))
     : [];
@@ -161,7 +162,7 @@ function SemesterCard({
           {isBacklog ? <Clock3 className="size-3.5" /> : null}{semester.year}
         </CardDescription>
         <CardTitle className="font-display text-lg font-bold">{semester.label}</CardTitle>
-        <CardAction><Badge variant="secondary">{units} units</Badge></CardAction>
+        <CardAction><Badge variant="secondary">{isExemptions ? 'No earned units' : `${units} units`}</Badge></CardAction>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
         {items.length === 0 ? (
@@ -181,16 +182,17 @@ function SemesterCard({
         )}
 
         <div className="mt-auto space-y-2 border-t border-dashed pt-3">
-          <CourseSelect
+          {!isExemptions && <CourseSelect
             courses={COURSE_CATALOG}
             plannedCodes={plannedCodes}
             ariaLabel={`Add a course to ${semester.year} ${semester.label}`}
             placeholder="+ Add an approved course…"
             onSelect={(code) => onAdd(code, semester.key)}
-          />
-          <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => onOpenCustom(semester.key)}>
+          />}
+          {!isExemptions && <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => onOpenCustom(semester.key)}>
             <Plus data-icon="inline-start" /> Other / approved course
-          </Button>
+          </Button>}
+          {isExemptions && <p className="text-sm text-muted-foreground">Imported exemptions are kept for NUSMods and don’t count as earned credit in this planner.</p>}
           {addableTerms.map((term) => (
             <Button key={term.key} variant="outline" size="sm" className="w-full" aria-label={`Add ${term.year} ${term.label}`} onClick={() => onSpecialTermChange(term.key, true)}>
               <Plus data-icon="inline-start" /> Add {term.label}
@@ -226,12 +228,13 @@ function ModuleCard({
 }) {
   const course = resolveCourse(item);
   if (!course) return null;
+  const canComplete = item.semester !== 'exemptions' && !item.nusModsPlaceholderId;
   const visibleTags = course.tags.filter((tag) => !['breadth'].includes(tag)).slice(0, 3);
   const hasOverlap = course.tags.filter((tag) => ['ge-singapore', 'ge-culture', 'ge-community', 'id', 'industry'].includes(tag)).length > 1;
   return (
     <article className={`rounded-xl border bg-background p-3 shadow-sm transition ${hasOverlap ? 'border-amber-300 shadow-amber-900/5' : 'border-border'}`}>
       <div className="flex items-start gap-2.5">
-        <Button
+        {canComplete && <Button
           aria-label={item.status === 'completed' ? `Mark ${course.code} as planned` : `Mark ${course.code} completed`}
           title={item.status === 'completed' ? 'Completed' : 'Mark completed'}
           variant="ghost"
@@ -240,11 +243,11 @@ function ModuleCard({
           onClick={() => onToggle(item.id)}
         >
           {item.status === 'completed' ? <Check className="size-4" /> : <Circle className="size-4" />}
-        </Button>
+        </Button>}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <a
+              {item.nusModsPlaceholderId ? <p className="font-semibold text-primary">{course.code}</p> : <a
                 href={nusModsCourseUrl(course.code)}
                 target="_blank"
                 rel="noreferrer"
@@ -252,10 +255,10 @@ function ModuleCard({
                 className="break-all rounded-sm font-mono text-base font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {course.code}
-              </a>
+              </a>}
               <p className="mt-0.5 text-sm leading-5 text-muted-foreground">{course.title}</p>
             </div>
-            <span className="shrink-0 text-xs font-bold text-muted-foreground">{course.units}u</span>
+            {!item.nusModsPlaceholderId && <span className="shrink-0 text-xs font-bold text-muted-foreground">{item.semester === 'exemptions' ? 'Exempt' : `${course.units}u`}</span>}
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {visibleTags.map((tag) => (
@@ -268,13 +271,13 @@ function ModuleCard({
           </div>
         </div>
       </div>
-      <ModuleRequisitesView
+      {!item.nusModsPlaceholderId && <ModuleRequisitesView
         key={course.code}
         code={course.code}
         availableCourses={availableCourses}
         openSections={item.requisitesOpen}
         onOpenChange={(section, open) => onRequisiteOpen(item.id, section, open)}
-      />
+      />}
       <div className="mt-3 flex items-center gap-2">
         <NativeSelect
           aria-label={`Move ${course.code} to another semester`}
@@ -291,7 +294,7 @@ function ModuleCard({
           <Trash2 className="size-3.5" />
         </Button>
       </div>
-      {item.status === 'completed' && (
+      {canComplete && item.status === 'completed' && (
         <p className="mt-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
           <CheckCircle2 className="size-3" /> Completed
         </p>

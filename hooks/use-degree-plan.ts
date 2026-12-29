@@ -115,13 +115,7 @@ export function useDegreePlan() {
 
   const resetPlan = useCallback(() => setPlan(EMPTY_PLAN), []);
 
-  const importPlan = useCallback((raw: string) => {
-    const parsed = JSON.parse(raw) as Partial<StoredPlan>;
-    if (parsed.version !== 1 || !Array.isArray(parsed.items) || !parsed.settings) {
-      throw new Error('This is not a Degree Compass v1 backup.');
-    }
-    setPlan(parsed as StoredPlan);
-  }, []);
+  const importPlan = useCallback((imported: StoredPlan) => setPlan(imported), []);
 
   const evaluation = useMemo(
     () => evaluatePlan(plan.items, plan.settings),

@@ -547,6 +547,7 @@ export const FOCUS_AREAS = Object.keys(focusPrimaries) as FocusArea[];
 export type SemesterSlot = { key: string; label: string; year: string; special?: true };
 
 export const SEMESTERS: readonly SemesterSlot[] = [
+  { key: 'exemptions', label: 'Exemptions', year: 'Before Year 1' },
   { key: 'unscheduled', label: 'Unscheduled', year: 'Backlog' },
   ...[1, 2, 3, 4].flatMap((n): SemesterSlot[] => [
     { key: `y${n}s1`, label: 'Semester 1', year: `Year ${n}` },
@@ -558,7 +559,7 @@ export const SEMESTERS: readonly SemesterSlot[] = [
 
 export function visibleSemesters(items: readonly { semester: string }[], specialTerms: readonly string[] = []) {
   const visible = new Set([...specialTerms, ...items.map(({ semester }) => semester)]);
-  return SEMESTERS.filter((term) => !term.special || visible.has(term.key));
+  return SEMESTERS.filter((term) => (!term.special && term.key !== 'exemptions') || visible.has(term.key));
 }
 
 export const SOURCES = {

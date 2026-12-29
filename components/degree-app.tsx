@@ -33,7 +33,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useDegreePlan } from '@/hooks/use-degree-plan';
 import { COURSE_BY_CODE, visibleSemesters, type Course } from '@/lib/curriculum';
-import { saveJsonFile } from '@/lib/save-json-file';
+import { readPlanBackup } from '@/lib/nusmods-backup';
 
 type View = 'planner' | 'requirements';
 
@@ -71,10 +71,17 @@ export function DegreeApp() {
   const [view, setViewState] = useState<View>('planner');
   const [customOpen, setCustomOpen] = useState(false);
   const [nusModsExportOpen, setNusModsExportOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState<(ReturnType<typeof readPlanBackup> & { name: string }) | null>(null);
   const [customSemester, setCustomSemester] = useState('unscheduled');
   const [notice, setNotice] = useState('Your progress is saved only in this browser.');
   const importInput = useRef<HTMLInputElement>(null);
   const semesters = useMemo(() => visibleSemesters(plan.items, plan.specialTerms), [plan.items, plan.specialTerms]);
+
+  const applyImport = (backup: NonNullable<typeof pendingImport>) => {
+    importPlan(backup.plan);
+    setPendingImport(null);
+    setNotice(`Imported ${backup.plan.items.length} plan entries from ${backup.name}.${backup.missingUnits ? ` ${backup.missingUnits} course entries have no unit data and do not earn credit.` : ''}`);
+  };
 
   useEffect(() => {
     const readHash = () => setViewState(window.location.hash === '#/requirements' ? 'requirements' : 'planner');
@@ -244,16 +251,10 @@ export function DegreeApp() {
                 <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => importInput.current?.click()}>
                   <FileUp data-icon="inline-start" /> Import
                 </Button>
-                <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => {
-                  saveJsonFile(plan, 'degree-compass-backup.json');
-                  setNotice('Backup exported as degree-compass-backup.json.');
-                }}>
+                <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => setNusModsExportOpen(true)}>
                   <Download data-icon="inline-start" /> Export
                 </Button>
-                <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" onClick={() => setNusModsExportOpen(true)}>
-                  Export to NUSMods Planner
-                </Button>
-                <NusModsExportDialog items={plan.items} open={nusModsExportOpen} onOpenChange={setNusModsExportOpen} />
+                <NusModsExportDialog key={plan.nusMods?.startYear ?? 'default'} plan={plan} open={nusModsExportOpen} onOpenChange={setNusModsExportOpen} />
                 <AlertDialog>
                   <AlertDialogTrigger render={<Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" />}>
                     <RotateCcw data-icon="inline-start" /> Reset
@@ -282,8 +283,9 @@ export function DegreeApp() {
                     const file = event.target.files?.[0];
                     if (!file) return;
                     try {
-                      importPlan(await file.text());
-                      setNotice(`Imported ${file.name}.`);
+                      const backup = { ...readPlanBackup(await file.text(), plan), name: file.name };
+                      if (plan.items.length) setPendingImport(backup);
+                      else applyImport(backup);
                     } catch (error) {
                       setNotice(error instanceof Error ? error.message : 'That backup could not be imported.');
                     } finally {
@@ -291,6 +293,19 @@ export function DegreeApp() {
                     }
                   }}
                 />
+                <AlertDialog open={pendingImport !== null} onOpenChange={(open) => { if (!open) setPendingImport(null); }}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogMedia><FileUp /></AlertDialogMedia>
+                      <AlertDialogTitle>Replace this plan?</AlertDialogTitle>
+                      <AlertDialogDescription>Import {pendingImport?.plan.items.length} entries from {pendingImport?.name} in place of the current plan. Cancel to export a backup first.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <Button onClick={() => { if (pendingImport) applyImport(pendingImport); }}>Import and replace</Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </div>
 

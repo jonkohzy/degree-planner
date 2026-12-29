@@ -17,11 +17,13 @@ export type PlanItem = {
   status: CourseStatus;
   custom?: Course;
   requisitesOpen?: RequisiteSectionsOpen;
+  nusModsPlaceholderId?: string;
 };
 
 export type PlannerSettings = {
   dissertationReplacesIndustry: boolean;
   aimingHighestDistinction: boolean;
+  trackQfMinor?: boolean;
 };
 
 export type StoredPlan = {
@@ -29,6 +31,13 @@ export type StoredPlan = {
   items: PlanItem[];
   settings: PlannerSettings;
   specialTerms?: string[];
+  nusMods?: {
+    startYear: number;
+    years: number;
+    iblocs: boolean;
+    ignorePrereqCheck: boolean;
+    custom?: Record<string, { title?: string | null; moduleCredit: number }>;
+  };
 };
 
 export const EMPTY_PLAN: StoredPlan = {
@@ -296,6 +305,15 @@ function ueRule(items: PlanItem[]): RuleProgress {
 }
 
 export function evaluatePlan(items: PlanItem[], settings: PlannerSettings): DegreeEvaluation {
+  // An exemption carries no earned credits. Repeated entries imported from
+  // NUSMods stay on the timeline but never earn the same credit twice.
+  const creditItems = new Map<string, PlanItem>();
+  for (const item of items) {
+    if (item.semester === 'exemptions' || item.nusModsPlaceholderId) continue;
+    const previous = creditItems.get(item.code);
+    if (!previous || (previous.status !== 'completed' && item.status === 'completed')) creditItems.set(item.code, item);
+  }
+  items = [...creditItems.values()];
   const allEntries = entries(items);
   const completedEntries = allEntries.filter(({ item }) => item.status === 'completed');
   const uniqueUnits = allEntries.reduce((sum, { course }) => sum + course.units, 0);
