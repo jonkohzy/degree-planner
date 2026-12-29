@@ -205,6 +205,7 @@ function SemesterContent({
         )}
 
         <div className="mt-auto space-y-2 border-t border-dashed pt-3">
+          {isBacklog && <p className="text-sm text-muted-foreground">Move courses into a semester or Special Term to count them toward requirements.</p>}
           {!isExemptions && <CourseSelect
             courses={COURSE_CATALOG}
             plannedCodes={plannedCodes}

@@ -5,7 +5,7 @@ import {
   type Course,
   type FocusArea,
   type RequirementTag,
-} from '@/lib/curriculum';
+} from './curriculum.ts';
 import type { RequisiteSectionsOpen } from '@/lib/module-requisites';
 
 export type CourseStatus = 'planned' | 'completed';
@@ -87,6 +87,10 @@ export type DegreeEvaluation = {
 
 export function resolveCourse(item: PlanItem): Course | undefined {
   return item.custom ?? COURSE_BY_CODE.get(item.code);
+}
+
+export function isScheduledCourse(item: PlanItem) {
+  return item.semester !== 'unscheduled' && item.semester !== 'exemptions' && !item.nusModsPlaceholderId;
 }
 
 export function courseLevel(code: string) {
@@ -305,11 +309,10 @@ function ueRule(items: PlanItem[]): RuleProgress {
 }
 
 export function evaluatePlan(items: PlanItem[], settings: PlannerSettings): DegreeEvaluation {
-  // An exemption carries no earned credits. Repeated entries imported from
-  // NUSMods stay on the timeline but never earn the same credit twice.
+  // Only scheduled courses contribute to the audit. Count repeated imports once.
   const creditItems = new Map<string, PlanItem>();
   for (const item of items) {
-    if (item.semester === 'exemptions' || item.nusModsPlaceholderId) continue;
+    if (!isScheduledCourse(item)) continue;
     const previous = creditItems.get(item.code);
     if (!previous || (previous.status !== 'completed' && item.status === 'completed')) creditItems.set(item.code, item);
   }

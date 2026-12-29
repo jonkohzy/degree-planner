@@ -9,7 +9,7 @@ import { SOURCES } from '@/lib/curriculum';
 import type { PlanItem } from '@/lib/planner';
 import { evaluateQfMinor, QF_MINOR_UNITS } from '@/lib/qf-minor';
 
-const statusLabels = { completed: 'Completed', planned: 'Planned' };
+const statusLabels = { completed: 'Completed', planned: 'Planned', backlog: 'In backlog' };
 
 export function QfMinorTracker({ enabled, items, onEnable, onAdd }: {
   enabled: boolean;
@@ -43,9 +43,14 @@ export function QfMinorTracker({ enabled, items, onEnable, onAdd }: {
                     <Badge variant={slot.completed === 4 ? 'default' : 'outline'}>{slot.completed === 4 ? 'Completed' : slot.planned === 4 ? 'Planned' : `${4 - slot.planned} units to plan`}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">{slot.detail}</p>
-                  {slot.matching.length > 0 && <ul className="space-y-1 text-sm">{slot.matching.map(({ code, status }) => (
-                    <li key={code}><span className="font-mono font-semibold">{code}</span> · {statusLabels[status]}</li>
-                  ))}</ul>}
+                  {(slot.matching.length > 0 || slot.backlog.length > 0) && <ul className="space-y-1 text-sm">
+                    {slot.matching.map(({ code, status }) => (
+                      <li key={code}><span className="font-mono font-semibold">{code}</span> · {statusLabels[status]}</li>
+                    ))}
+                    {slot.backlog.map((code) => (
+                      <li key={code}><span className="font-mono font-semibold">{code}</span> · {statusLabels.backlog}</li>
+                    ))}
+                  </ul>}
                   {slot.completed < 4 && slot.planned < 4 && <CourseSelect courses={slot.courses} plannedCodes={codes} placeholder="Add a course to the backlog…" ariaLabel={`Add a QF minor course for ${slot.label}`} onSelect={(code) => onAdd(code, 'unscheduled')} />}
                 </div>
               ))}

@@ -17,6 +17,8 @@ Overlapping requirements receive credit together, while each course's actual uni
 
 Each Semester 2 card can add **Special Term Part 1** and **Part 2** for its academic year. Enabled terms are saved with the plan. You can hide an empty term or move modules between it and regular semesters. Term placement does not verify course availability.
 
+Each academic year has its own row, with one shared block for any Special Terms. Backlog and Exemptions sit below the timeline. Move a course from Backlog into a term to count it toward degree or minor requirements.
+
 Enable the optional **Quantitative Finance minor** tracker on Requirements to see completed and planned credit against the [NUS Mathematics minor requirements](https://www.math.nus.edu.sg/ug/majmin/minors/qfmin/). The tracker highlights CS maths options without adding any CS degree requirements or counting a course twice toward the 160-unit total.
 
 ## Import or export a plan

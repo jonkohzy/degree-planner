@@ -59,7 +59,7 @@ export function CourseSelect({
         if (event.target.value) onSelect(event.target.value);
       }}
     >
-      <NativeSelectOption value="">{available.length ? placeholder : 'All eligible courses are already planned'}</NativeSelectOption>
+      <NativeSelectOption value="">{available.length ? placeholder : 'All eligible courses are already in your planner'}</NativeSelectOption>
       {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([group, values]) => (
         <NativeSelectOptGroup key={group} label={group}>
           {values.sort((a, b) => a.code.localeCompare(b.code)).map((item) => (

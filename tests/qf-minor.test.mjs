@@ -23,3 +23,15 @@ test('combines two 2-unit maths courses without counting duplicates or exempted 
   assert.equal(result.completed, 2);
   assert.equal(result.planned, 4);
 });
+
+test('shows backlog courses as unscheduled without awarding credit', () => {
+  const result = evaluateQfMinor([
+    item('MA1521', 'completed', 'unscheduled'), item('QF1100', 'planned', 'unscheduled'),
+    item('QF1100', 'planned', 'y1s4'),
+  ]);
+  assert.equal(result.completed, 0);
+  assert.equal(result.planned, 4);
+  assert.deepEqual(result.slots.find(({ id }) => id === 'maths').backlog, ['MA1521']);
+  assert.deepEqual(result.slots.find(({ id }) => id === 'intro').backlog, []);
+  assert.equal(result.overlaps.find(({ code }) => code === 'MA1521').status, 'backlog');
+});

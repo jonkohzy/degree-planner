@@ -38,11 +38,12 @@ import {
   type FocusArea,
   type RequirementTag,
 } from '@/lib/curriculum';
-import type {
-  DegreeEvaluation,
-  PlanItem,
-  PlannerSettings,
-  RuleProgress,
+import {
+  isScheduledCourse,
+  type DegreeEvaluation,
+  type PlanItem,
+  type PlannerSettings,
+  type RuleProgress,
 } from '@/lib/planner';
 
 type RequirementsViewProps = {
@@ -88,7 +89,7 @@ export function RequirementsView({
             Requirements checklist
           </h1>
           <p className="mt-2 max-w-3xl text-base leading-7 text-muted-foreground">
-            Every dropdown is filtered to courses that can fulfil that slot. Adding one course updates all of its recognised requirements without adding its units twice.
+            Courses added here go to Backlog. Move them into a semester or Special Term in Planner to count them toward requirements.
           </p>
         </div>
         <div className="flex flex-wrap gap-2" aria-label="Checklist status legend">
@@ -381,7 +382,7 @@ function RuleCard({
             <p className="mb-2 text-sm font-semibold">Satisfied or planned by</p>
             <div className="flex flex-wrap gap-2">
               {rule.contributors.map((code) => {
-                const completed = items.some((item) => item.code === code && item.status === 'completed' && item.semester !== 'exemptions');
+                const completed = items.some((item) => item.code === code && item.status === 'completed' && isScheduledCourse(item));
                 return (
                   <Badge key={code} variant={completed ? 'default' : 'secondary'}>
                     {completed ? <Check className="size-3" /> : <CircleDashed className="size-3" />}

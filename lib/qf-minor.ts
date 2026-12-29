@@ -1,5 +1,5 @@
 import { COURSE_BY_CODE, COURSE_CATALOG } from './curriculum.ts';
-import type { PlanItem } from './planner.ts';
+import { isScheduledCourse, type PlanItem } from './planner.ts';
 
 const upperOptions = new Set(['QF3103', 'ST3131', 'EC3303', 'FIN3702', 'FIN3702A', 'FIN3702B', 'FIN3702C', 'FIN3702D', 'FIN3716']);
 const mathOptions = new Set(['MA2301', 'MA1312', 'MA2001', 'MA2002', 'MA2104', 'MA2213', 'MA2216', 'MA2116', 'MA2116T', 'ST2131', 'MA2311', 'DSA2102', 'QF2103', 'ST2334']);
@@ -23,10 +23,13 @@ const requirements = [
 
 export function evaluateQfMinor(items: readonly PlanItem[]) {
   const modules = new Map<string, PlanItem>();
+  const backlog = new Set<string>();
   for (const item of items) {
-    if (item.semester === 'exemptions' || item.nusModsPlaceholderId) continue;
+    if (item.semester === 'unscheduled' && !item.nusModsPlaceholderId) backlog.add(item.code);
+    if (!isScheduledCourse(item)) continue;
     if (modules.get(item.code)?.status !== 'completed') modules.set(item.code, item);
   }
+  const unscheduled = [...backlog].filter((code) => !modules.has(code));
   const slots = requirements.map(({ id, label, detail, matches }) => {
     const matching = [...modules.values()].filter(({ code }) => matches(code));
     const credits = (pool: PlanItem[]) => {
@@ -35,7 +38,7 @@ export function evaluateQfMinor(items: readonly PlanItem[]) {
         .sort((a, b) => b - a).slice(0, 2).reduce((sum, value) => sum + value, 0));
     };
     return {
-      id, label, detail, matching, courses: COURSE_CATALOG.filter(({ code }) => matches(code)),
+      id, label, detail, matching, backlog: unscheduled.filter(matches), courses: COURSE_CATALOG.filter(({ code }) => matches(code)),
       completed: credits(matching.filter(({ status }) => status === 'completed')),
       planned: credits(matching),
     };
@@ -44,6 +47,8 @@ export function evaluateQfMinor(items: readonly PlanItem[]) {
     slots,
     completed: slots.reduce((sum, slot) => sum + slot.completed, 0),
     planned: slots.reduce((sum, slot) => sum + slot.planned, 0),
-    overlaps: Object.entries(QF_CS_OVERLAPS).map(([code, csRequirement]) => ({ code, csRequirement, status: modules.get(code)?.status })),
+    overlaps: Object.entries(QF_CS_OVERLAPS).map(([code, csRequirement]) => ({
+      code, csRequirement, status: modules.get(code)?.status ?? (backlog.has(code) ? 'backlog' as const : undefined),
+    })),
   };
 }

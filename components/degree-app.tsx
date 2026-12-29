@@ -97,7 +97,9 @@ export function DegreeApp() {
 
   const announceAdd = (code: string, semester = 'unscheduled') => {
     const result = addCourse(code, semester);
-    if (result === 'added') setNotice(`${code} added to ${semester === 'unscheduled' ? 'Unscheduled' : 'your semester plan'}.`);
+    if (result === 'added') setNotice(semester === 'unscheduled'
+      ? `${code} added to Backlog. Move it into a term to count it toward requirements.`
+      : `${code} added to your semester plan.`);
     if (result === 'exists') setNotice(`${code} is already in your plan.`);
     if (result === 'unknown') setNotice(`${code} is not in the curated course list. Use “Add a course manually” instead.`);
   };
